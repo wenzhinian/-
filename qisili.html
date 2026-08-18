@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+    <title>齐司礼｜是否向他发送i love you</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        .root-wrap {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* 标题：深蓝色、加粗、小幅度摆动动画 */
+        @keyframes swingSmall {
+            0% { transform: translateX(-50%) rotate(-2deg); }
+            50% { transform: translateX(-50%) rotate(2deg); }
+            100% { transform: translateX(-50%) rotate(-2deg); }
+        }
+        .title-cursive{
+            position:absolute;
+            z-index:15;
+            top:24px;
+            left:50%;
+            transform:translateX(-50%);
+            font-family: "Segoe Script", "Lucida Calligraphy",cursive;
+            font-size:clamp(22px,4vw,34px);
+            font-weight:bold;
+            color:#1a3366;
+            white-space:nowrap;
+            animation: swingSmall 1.8s ease-in-out infinite;
+        }
+
+        .bg-img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            z-index: 1;
+            background:#ffdce8;
+        }
+
+        .back-button {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            z-index: 300;
+            padding: 7px 13px;
+            border-radius: 10px;
+            border: 2px solid #e2a0bb;
+            background-color: #ffe6ef;
+            font-size:14px;
+            color:#663344;
+            cursor: pointer;
+            user-select: none;
+            box-shadow: 0 2px 8px rgba(0,0,0,.08);
+        }
+        .back-button:active{
+            transform:scale(0.96);
+        }
+
+        .button-container {
+            position: absolute;
+            inset: 0;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* 按钮：粉红色底色，黑色边框 */
+        .action-btn {
+            position: absolute;
+            pointer-events: auto;
+            padding: 12px 30px;
+            font-size: 17px;
+            font-weight:500;
+            border: 2px solid #000000;
+            border-radius: 18px;
+            background: #ffb8cc;
+            color:#222222;
+            cursor: pointer;
+            transition: all 360ms ease-in-out;
+            white-space: nowrap;
+            user-select: none;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.15);
+        }
+        .action-btn:hover{
+            filter:brightness(1.06);
+        }
+        .action-btn:active{
+            transform:scale(0.95);
+            box-shadow:0 1px 4px rgba(0,0,0,0.10);
+        }
+
+        .btn-yes {
+            z-index: 100;
+        }
+
+        .btn-no {
+            z-index: 90;
+        }
+
+        .confession-panel {
+            position: absolute;
+            left: 50%;
+            bottom: 10%;
+            transform: translateX(-50%);
+            width: 88%;
+            max-width: 620px;
+            background: rgba(255,255,255, .94);
+            border-radius: 16px;
+            padding: 22px;
+            z-index: 200;
+            display: none;
+            box-shadow: 0 4px 22px rgba(0,0,0,.14);
+        }
+
+        .confession-text {
+            font-size: 17px;
+            line-height: 1.75;
+            color:#333344;
+            white-space: pre-line;
+        }
+    </style>
+</head>
+<body>
+
+<div class="root-wrap">
+    <button class="back-button" id="backBtn">返回</button>
+    <!--花体标题-->
+    <div class="title-cursive">是否向他发送i love you</div>
+
+    <img class="bg-img" alt="齐司礼界面" src="./qsl_bg.jpg" />
+
+    <div class="button-container">
+        <button class="action-btn btn-yes" id="yesBtn">是</button>
+        <button class="action-btn btn-no" id="noBtn">不了吧</button>
+    </div>
+
+    <div class="confession-panel" id="confBox">
+        <div class="confession-text" id="confText"></div>
+    </div>
+</div>
+
+<script>
+// 齐司礼性格文案池：嘴硬、调侃、傲娇，多条循环
+const noTextList = [
+    "不了吧",
+    "不再想想？",
+    "真的？^^",
+    "别闹，笨鸟",
+    "你确定要这么做？",
+    "三思而后行。",
+    "就这么冲动？",
+    "不会后悔？",
+    "要不要再斟酌下",
+    "哼，这么大胆？",
+    "想清楚再行动",
+    "真是拿你没办法"
+];
+
+// 修改点击【是】后的文案
+const confessionContent = `好巧，我也喜欢你，小雨^^`;
+
+const PADDING = 10;
+const BACK_BTN_HEIGHT = 42;
+const SAFE_TOP = Math.max(BACK_BTN_HEIGHT + 14, 56);
+
+const corners = [
+    { x: PADDING, y: SAFE_TOP },
+    { x: PADDING, y: null },
+    { x: null, y: SAFE_TOP },
+    { x: null, y: null }
+];
+
+const diagonalMap = { 0: 3, 3: 0, 1: 2, 2: 1 };
+
+let cornerPointer = 0;
+let textPointer = 0;
+let hasFirstNoClick = false;
+
+const yesBtn = document.getElementById("yesBtn");
+const noBtn = document.getElementById("noBtn");
+const confBox = document.getElementById("confBox");
+const confText = document.getElementById("confText");
+const backBtn = document.getElementById("backBtn");
+
+function initOriginalPosition() {
+    const wrap = document.querySelector(".button-container");
+    const w = wrap.clientWidth;
+    const h = wrap.clientHeight;
+
+    yesBtn.style.left = `${w * 0.32}px`;
+    yesBtn.style.top = `${h * 0.62}px`;
+    yesBtn.style.transform = "";
+
+    noBtn.style.left = `${w * 0.68}px`;
+    noBtn.style.top = `${h * 0.62}px`;
+}
+
+function calcCornerPosition(index) {
+    const wrap = document.querySelector(".button-container");
+    const wrapW = wrap.clientWidth;
+    const wrapH = wrap.clientHeight;
+    const btnW = noBtn.offsetWidth;
+    const btnH = noBtn.offsetHeight;
+    const cfg = corners[index];
+
+    let px, py;
+
+    if (cfg.x !== null) {
+        px = cfg.x;
+    } else {
+        px = wrapW - btnW - PADDING;
+    }
+
+    if (cfg.y !== null) {
+        py = cfg.y;
+    } else {
+        py = wrapH - btnH - PADDING;
+    }
+
+    if (px + btnW > wrapW) px = wrapW - btnW - PADDING;
+    if (px < PADDING) px = PADDING;
+    if (py + btnH > wrapH) py = wrapH - btnH - PADDING;
+    if (py < PADDING) py = PADDING;
+
+    return { x: px, y: py };
+}
+
+function moveNoToCorner() {
+    const pos = calcCornerPosition(cornerPointer);
+    noBtn.style.left = `${pos.x}px`;
+    noBtn.style.top = `${pos.y}px`;
+    cornerPointer = diagonalMap[cornerPointer];
+}
+
+noBtn.addEventListener("click", function () {
+    //顺序循环全部文案
+    noBtn.innerText = noTextList[textPointer];
+    textPointer = (textPointer + 1) % noTextList.length;
+
+    if (!hasFirstNoClick) {
+        hasFirstNoClick = true;
+        yesBtn.style.left = "50%";
+        yesBtn.style.top = "50%";
+        yesBtn.style.transform = "translate(-50%, -50%)";
+    }
+
+    moveNoToCorner();
+});
+
+yesBtn.addEventListener("click", function () {
+    yesBtn.style.display = "none";
+    noBtn.style.display = "none";
+    confText.innerText = confessionContent;
+    confBox.style.display = "block";
+});
+
+function resetAll() {
+    hasFirstNoClick = false;
+    cornerPointer = 0;
+    textPointer = 0;
+    yesBtn.style.display = "";
+    noBtn.style.display = "";
+    confBox.style.display = "none";
+    noBtn.innerText = noTextList[0];
+    initOriginalPosition();
+}
+
+backBtn.addEventListener("click", resetAll);
+
+window.addEventListener("resize", function () {
+    if (!hasFirstNoClick) {
+        initOriginalPosition();
+    } else {
+        moveNoToCorner();
+    }
+});
+
+window.addEventListener("load", initOriginalPosition);
+</script>
+
+</body>
+</html>
